@@ -1,0 +1,85 @@
+version: "3.8"
+
+services:
+    db_users:
+        image: postgres:latest
+        container_name: users_db
+        restart: always
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: users_db
+        ports:
+            - "5432:5432"
+        volumes:
+            - users_db_data:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres -d users_db"]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+    db_communication:
+        image: postgres:latest
+        container_name: communication_db
+        restart: always
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: communication_db
+        ports:
+            - "5433:5432"
+        volumes:
+            - comms_db_data:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres -d communication_db"]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+    users-service:
+        build:
+            context: .
+            dockerfile: UsersService/Dockerfile
+        container_name: users_api
+        ports:
+            - "5000:8080"
+        env_file:
+            - .env
+        depends_on:
+            db_users:
+                condition: service_healthy
+    communication-service:
+        build:
+            context: .
+            dockerfile: CommunicationService/Dockerfile
+        container_name: communication_api
+        ports:
+            - "5001:8080"
+        env_file:
+            - .env
+        depends_on:
+            db_communication:
+                condition: service_healthy
+
+    rabbitmq:
+        image: rabbitmq:4-management
+        container_name: rabbitmq
+        restart: always
+        ports:
+            - "5672:5672"
+            - "15672:15672"
+        environment:
+            - RABBITMQ_DEFAULT_USER=user
+            - RABBITMQ_DEFAULT_PASS=password
+        volumes:
+            - rabbitmq_data:/var/lib/rabbitmq
+        healthcheck:
+            test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+volumes:
+    users_db_data:
+    comms_db_data:
+    rabbitmq_data:

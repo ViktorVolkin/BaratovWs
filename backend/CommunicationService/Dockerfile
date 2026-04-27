@@ -9,6 +9,8 @@ RUN dotnet restore "CommunicationService/CommunicationService.csproj"
 COPY CommunicationService/ CommunicationService/
 COPY Contracts/ Contracts/
 
+COPY CommunicationService/Infrastructure/Data/Migrations/ CommunicationService/Infrastructure/Data/Migrations/
+
 WORKDIR "/src/CommunicationService"
 RUN dotnet publish "CommunicationService.csproj" -c Release -o /app/publish /p:UseAppHost=false
 

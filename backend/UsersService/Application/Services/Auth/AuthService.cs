@@ -73,7 +73,7 @@ public class AuthService : IAuthService
         var refreshToken = GenerateRefreshToken(session);
         var endpointData = new UserResponseDTO(user.DisplayName, user.Email, user.Username, user.CreatedAt, user.Id, user.Avatar);
 
-        return new AuthResult(true, null, accessToken, refreshToken, duration, endpointData);
+        return new AuthResult(Success: true, Code: null, AccessToken: accessToken, RefreshToken: refreshToken, CookieDuration: duration, Data: endpointData);
     }
 
     public async Task<UserResponseDTO> GetProfileAsync(Guid userId)

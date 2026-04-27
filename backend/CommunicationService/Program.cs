@@ -47,37 +47,54 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
-    {
-        var token = context.Request.Cookies["short_lived_token"];
-        if (string.IsNullOrEmpty(token))
-        {
-            var accessToken = context.Request.Query["access_token"];
-            var path = context.Request.Path;
-            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/chat-hub"))
             {
-                token = accessToken;
-            }
-        }
-        context.Token = token;
-        return Task.CompletedTask;
-    },
+                // 👇 МАКСИМАЛЬНОЕ ЛОГИРОВАНИЕ
+                var cookieToken = context.Request.Cookies["short_lived_token"];
+                var queryToken = context.Request.Query["access_token"].FirstOrDefault();
+                var hasCookieHeader = context.Request.Headers.ContainsKey("Cookie");
+
+                Console.WriteLine($"[🔐 SignalR Auth Debug]");
+                Console.WriteLine($"  Path: {context.Request.Path}");
+                Console.WriteLine($"  Has Cookie header: {hasCookieHeader}");
+                Console.WriteLine($"  Cookie token present: {!string.IsNullOrEmpty(cookieToken)}");
+                Console.WriteLine($"  Query token present: {!string.IsNullOrEmpty(queryToken)}");
+                Console.WriteLine($"  Origin: {context.Request.Headers.Origin}");
+
+                var token = cookieToken;
+                if (string.IsNullOrEmpty(token) && !string.IsNullOrEmpty(queryToken) && context.Request.Path.StartsWithSegments("/chat-hub"))
+                {
+                    token = queryToken;
+                    Console.WriteLine($"  👉 Using token from query param");
+                }
+
+                context.Token = token;
+                return Task.CompletedTask;
+            },
 
             OnChallenge = async context =>
-        {
-            context.HandleResponse();
+            {
+                Console.WriteLine($"[🔐 SignalR Auth Challenge] {context.Error}, {context.ErrorDescription}");
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json";
+                var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+                var result = JsonSerializer.Serialize(new OutputDTO(false, ErrorCodes.UNAUTHORIZED), jsonOptions);
+                await context.Response.WriteAsync(result);
+            },
 
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            context.Response.ContentType = "application/json";
-
-            var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-            var result = JsonSerializer.Serialize(new OutputDTO(false, ErrorCodes.UNAUTHORIZED), jsonOptions);
-
-            await context.Response.WriteAsync(result);
-        }
+            OnAuthenticationFailed = context =>
+            {
+                Console.WriteLine($"[🔐 SignalR Auth Failed] {context.Exception.Message}");
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = context =>
+            {
+                var userId = context.Principal?.FindFirst("id")?.Value;
+                Console.WriteLine($"[🔐 SignalR Token Validated] UserId: {userId ?? "NULL"}");
+                return Task.CompletedTask;
+            }
         };
-
     });
-
 
 builder.Services.AddSingleton<IUserIdProvider, CustomUserIdProvider>();
 
@@ -89,7 +106,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173")
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:5143")
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();

@@ -11,9 +11,8 @@ public record MessageDTO(
 
 
 public record CreateMessageDTO(
-    [property: Required] Guid? ChatId,
+    [Required] Guid? ChatId,
 
-    [property: Required]
-    [property: StringLength(2000, MinimumLength = 1, ErrorMessage = "Сообщение слишком короткое или длинное")]
+    [Required, StringLength(2000, MinimumLength = 1, ErrorMessage = "Сообщение слишком короткое или длинное")]
     string Content
 );

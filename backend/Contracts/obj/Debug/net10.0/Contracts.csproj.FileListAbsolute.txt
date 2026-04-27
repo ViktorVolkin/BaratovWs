@@ -9,3 +9,15 @@ C:\Рабочий стол без OneDrive\Messanger_College\Contracts\obj\Debug
 C:\Рабочий стол без OneDrive\Messanger_College\Contracts\obj\Debug\net10.0\refint\Contracts.dll
 C:\Рабочий стол без OneDrive\Messanger_College\Contracts\obj\Debug\net10.0\Contracts.pdb
 C:\Рабочий стол без OneDrive\Messanger_College\Contracts\obj\Debug\net10.0\ref\Contracts.dll
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\bin\Debug\net10.0\Contracts.deps.json
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\bin\Debug\net10.0\Contracts.dll
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\bin\Debug\net10.0\Contracts.pdb
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\obj\Debug\net10.0\Contracts.GeneratedMSBuildEditorConfig.editorconfig
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\obj\Debug\net10.0\Contracts.AssemblyInfoInputs.cache
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\obj\Debug\net10.0\Contracts.AssemblyInfo.cs
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\obj\Debug\net10.0\Contracts.csproj.CoreCompileInputs.cache
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\obj\Debug\net10.0\Contracts.sourcelink.json
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\obj\Debug\net10.0\Contracts.dll
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\obj\Debug\net10.0\refint\Contracts.dll
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\obj\Debug\net10.0\Contracts.pdb
+C:\Рабочий стол без OneDrive\Messanger_College\backend\Contracts\obj\Debug\net10.0\ref\Contracts.dll

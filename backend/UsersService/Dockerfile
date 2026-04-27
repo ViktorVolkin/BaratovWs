@@ -9,6 +9,8 @@ RUN dotnet restore "UsersService/UsersService.csproj"
 COPY UsersService/ UsersService/
 COPY Contracts/ Contracts/
 
+COPY UsersService/Infrastructure/Data/Migrations/ UsersService/Infrastructure/Data/Migrations/
+
 WORKDIR "/src/UsersService"
 RUN dotnet publish "UsersService.csproj" -c Release -o /app/publish /p:UseAppHost=false
 

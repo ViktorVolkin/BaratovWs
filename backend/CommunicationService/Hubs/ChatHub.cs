@@ -18,18 +18,42 @@ public class ChatHub : Hub
         _chatsService = chatsService;
     }
 
+    public override async Task OnConnectedAsync()
+    {
+        Console.WriteLine($"[🔌 SignalR] Connected: ConnectionId={Context.ConnectionId}, UserId={UserId}");
+        await base.OnConnectedAsync();
+    }
+
+    // 👇 Логирование отключения
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        Console.WriteLine($"[🔌 SignalR] Disconnected: ConnectionId={Context.ConnectionId}, UserId={UserId}, Error={exception?.Message ?? "None"}");
+        await base.OnDisconnectedAsync(exception);
+    }
+
     public async Task JoinChat(Guid chatId)
     {
-        if (UserId == Guid.Empty) return;
+        Console.WriteLine($"[💬 JoinChat] Attempt: UserId={UserId}, ChatId={chatId}");
+
+        if (UserId == Guid.Empty)
+        {
+            Console.WriteLine($"[💬 JoinChat] Rejected: UserId is empty");
+            await Clients.Caller.SendAsync("Error", "UNAUTHORIZED");
+            return;
+        }
 
         var isMember = await _chatsService.IsMember(chatId, UserId);
+        Console.WriteLine($"[💬 JoinChat] IsMember={isMember}");
 
         if (isMember)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, chatId.ToString());
+            Console.WriteLine($"[💬 JoinChat] Success: Added to group {chatId}");
+            await Clients.Caller.SendAsync("Joined", chatId); // 👈 Ответ клиенту
         }
         else
         {
+            Console.WriteLine($"[💬 JoinChat] Forbidden: User not member");
             await Clients.Caller.SendAsync("Error", "FORBIDDEN");
         }
     }

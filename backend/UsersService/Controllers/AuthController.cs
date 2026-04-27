@@ -40,7 +40,7 @@ public class AuthController : BaseApiController
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<OutputDTO>> Login([FromBody] InputLoginDto dto)
+    public async Task<ActionResult<OutputDTO<UserResponseDTO>>> Login([FromBody] InputLoginDto dto)
     {
         var result = await _auth.LoginAsync(dto, ClientIp, Request.Headers.UserAgent);
 
@@ -50,7 +50,7 @@ public class AuthController : BaseApiController
                 : Unauthorized(new OutputDTO(false, result.Code));
 
         SetAuthCookies(result.AccessToken!, result.RefreshToken!, result.CookieDuration);
-        return Ok(new OutputDTO(true));
+        return Ok(new OutputDTO<UserResponseDTO>(Ok: true, Data: result.Data));
     }
 
     [Authorize]
@@ -62,7 +62,7 @@ public class AuthController : BaseApiController
         if (profile == null)
             return NotFound(new OutputDTO<UserResponseDTO>(false, ErrorCodes.USER_NOT_FOUND));
 
-        return Ok(new OutputDTO<UserResponseDTO>(true, null, profile));
+        return Ok(new OutputDTO<UserResponseDTO>(Ok: true, Code: null, Data: profile));
     }
 
     [HttpPost("refresh")]

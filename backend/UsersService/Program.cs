@@ -24,6 +24,7 @@ var builder = WebApplication.CreateBuilder(args);
 var AppConf = new AppConfig();
 builder.Services.AddSingleton<JwtKeyProvider>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddSingleton(AppConf);
 
 Cloudinary cloud = new(AppConf.CloudinaryURL);
@@ -33,7 +34,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173")
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:5143")
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();

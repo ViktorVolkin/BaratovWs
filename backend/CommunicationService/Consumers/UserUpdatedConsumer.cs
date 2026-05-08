@@ -32,9 +32,14 @@ public class UserUpdatedConsumer : IConsumer<UserUpdated>
             if (!string.IsNullOrEmpty(msg.NewAvatar))
                 user.Avatar = msg.NewAvatar;
 
+            if (!string.IsNullOrEmpty(msg.EncryptedKeyring))
+            {
+                user.EncryptedKeyring = msg.EncryptedKeyring;
+            }
+
+
             await _db.SaveChangesAsync();
 
-            Console.WriteLine($"[CommunicationService] Данные пользователя {user.Id} обновлены");
         }
     }
 }

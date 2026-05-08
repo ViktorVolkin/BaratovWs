@@ -1,4 +1,3 @@
-// CommunicationService/Application/DTOs/ChatMembersDTO.cs
 using System.ComponentModel.DataAnnotations;
 using CommunicationService.Domain.Models;
 
@@ -9,3 +8,6 @@ public record ChatMembersDTO(
     [Required] Guid UserId,
     DateTime? JoinedAt
 );  
+
+public record ChatPublicKeyDTO(string PublicKey);
+public record UserPublicKeyDTO(Guid UserId, string PublicKey);

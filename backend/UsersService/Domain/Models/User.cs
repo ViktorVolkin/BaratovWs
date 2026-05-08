@@ -11,9 +11,5 @@ public class User
     public ICollection<Session> Sessions { get; set; } = new List<Session>();
     public string? Avatar { get; set; }
     public string? AvatarId { get; set; }
-
-    internal static ReadOnlySpan<byte> FindFirst(string v)
-    {
-        throw new NotImplementedException();
-    }
+    public string? EncryptedKeyring { get; set; }
 }

@@ -11,13 +11,14 @@ namespace CommunicationService.Application.Services.Chats;
 
 public class Chats : IChats
 {
-
     private readonly AppDbContext _db;
+
     public Chats(AppDbContext db)
     {
         _db = db;
     }
-    public async Task<OutputDTO> CreateChat(ChatDTO NewChat, Guid CreatorId)
+
+    public async Task<OutputDTO<Guid>> CreateChat(ChatDTO NewChat, Guid CreatorId)
     {
         if (NewChat.IsGroup)
         {
@@ -26,8 +27,13 @@ public class Chats : IChats
                 .DistinctBy(u => u.UserId)
                 .ToList();
 
-            if (targetUsers.Count < 1)
-                return new OutputDTO(false, ErrorCodes.IN_GROUP_MUST_BE_MORE_THAN_ONE_PERSON);
+            if (targetUsers.Count <= 1)
+                return new OutputDTO<Guid>(false, ErrorCodes.IN_GROUP_MUST_BE_MORE_THAN_ONE_PERSON);
+
+            if (NewChat.Title.Length <= 2)
+            {
+                return new OutputDTO<Guid>(false, ErrorCodes.VALIDATION_ERROR);
+            }
 
             Chat chat = new Chat { IsGroup = NewChat.IsGroup, Title = NewChat.Title, Avatar = NewChat.Avatar };
             _db.Chat.Add(chat);
@@ -42,25 +48,30 @@ public class Chats : IChats
             _db.ChatMembers.AddRange(members);
             await _db.SaveChangesAsync();
 
-            return new OutputDTO(true, "Success");
+            return new OutputDTO<Guid>(true, "Success",chat.Id);
         }
         else
         {
             if (NewChat.Users.Count != 1)
-                return new OutputDTO(false, ErrorCodes.IN_PRIVATE_CHAT_CANT_BE_MORE_THAN_2_PEOPLE);
+                return new OutputDTO<Guid>(false, ErrorCodes.IN_PRIVATE_CHAT_CANT_BE_MORE_THAN_2_PEOPLE);
 
             var receiverId = NewChat.Users[0].UserId;
 
-            var usersExist = await _db.UsersSimplified.CountAsync(u => u.Id == CreatorId || u.Id == receiverId);
-            if (usersExist < 2 && CreatorId != receiverId)
-                return new OutputDTO(false, ErrorCodes.USER_NOT_FOUND);
+            if (receiverId == Guid.Empty)
+                return new OutputDTO<Guid>(false, ErrorCodes.VALIDATION_ERROR);
+
+            var receiverExists = await _db.UsersSimplified.AnyAsync(u => u.Id == receiverId);
+            if (!receiverExists)
+            {
+                return new OutputDTO<Guid>(false, ErrorCodes.USER_NOT_FOUND);
+            }
 
             var alreadyExists = await _db.ChatMembers
                 .GroupBy(cm => cm.ChatId)
                 .Where(g => g.Count() == 2 && g.All(cm => cm.UserId == CreatorId || cm.UserId == receiverId))
                 .AnyAsync();
 
-            if (alreadyExists) return new OutputDTO(false, ErrorCodes.CHAT_ALREADY_EXISTS);
+            if (alreadyExists) return new OutputDTO<Guid>(false, ErrorCodes.CHAT_ALREADY_EXISTS );
 
             Chat chat = new Chat { IsGroup = false, Title = "" };
             _db.Chat.Add(chat);
@@ -71,9 +82,8 @@ public class Chats : IChats
             );
 
             await _db.SaveChangesAsync();
-            return new OutputDTO(true, "Success");
+            return new OutputDTO<Guid>(true, "Success",chat.Id);
         }
-
     }
 
     public async Task<OutputDTO> LeaveChat(Guid ChatId, Guid UserId)
@@ -136,6 +146,7 @@ public class Chats : IChats
             .Take(50)
             .OrderBy(m => m.CreatedAt)
             .Select(m => new MessageDTO(
+                m.Id,
                 m.Content,
                 m.ChatId,
                 m.CreatedAt,
@@ -146,7 +157,6 @@ public class Chats : IChats
 
         return new OutputDTO<List<MessageDTO>>(true, Data: messages);
     }
-
 
     public async Task<OutputDTO> UpdateChatSettings(Guid ChatId, Guid AdminId, string? NewName, string? NewAvatarUrl)
     {
@@ -166,7 +176,6 @@ public class Chats : IChats
         return new OutputDTO(true, "Success");
     }
 
-
     public async Task<OutputDTO<List<UserChatDTO>>> GetChats(Guid UserId)
     {
         var chatData = await _db.ChatMembers
@@ -176,10 +185,11 @@ public class Chats : IChats
                 Member = cm,
                 Chat = cm.Chat,
                 OtherUser = !cm.Chat.IsGroup
-                    ? _db.ChatMembers
-                        .Where(om => om.ChatId == cm.ChatId && om.UserId != UserId)
-                        .Select(om => new { om.User.DisplayName, om.User.Avatar })
-                        .FirstOrDefault()
+                    ? (from otherMember in _db.ChatMembers
+                       where otherMember.ChatId == cm.ChatId && otherMember.UserId != UserId
+                       join user in _db.UsersSimplified on otherMember.UserId equals user.Id
+                       select new { user.DisplayName, user.Avatar })
+                      .FirstOrDefault()
                     : null
             })
             .OrderByDescending(x => x.Chat.LastSent)
@@ -187,7 +197,9 @@ public class Chats : IChats
 
         var result = chatData.Select(x => new UserChatDTO(
             x.Chat.Id,
-            x.Chat.IsGroup ? x.Chat.Title : (x.OtherUser?.DisplayName ?? "Удаленный пользователь"),
+            x.Chat.IsGroup 
+                ? x.Chat.Title 
+                : (x.OtherUser?.DisplayName ?? "Удаленный пользователь"),
             x.Chat.LastMessage,
             x.Chat.LastSent,
             x.Member.UnreadCount,
@@ -222,7 +234,6 @@ public class Chats : IChats
         await _db.SaveChangesAsync();
         return new OutputDTO(true, "User invited successfully");
     }
-
 
     public async Task<OutputDTO> SetUserRole(Guid ChatId, Guid OwnerId, Guid TargetUserId, UserRole NewRole)
     {
@@ -270,23 +281,26 @@ public class Chats : IChats
             UpdatedAt = DateTime.UtcNow
         };
 
+        _db.Messages.Add(message);
+        
+        await _db.SaveChangesAsync();
+
         var chat = await _db.Chat.FindAsync(dto.ChatId.Value);
         if (chat != null)
         {
             chat.LastMessage = dto.Content;
             chat.LastSent = message.CreatedAt;
             chat.LastMessageId = message.Id;
+            
+            await _db.SaveChangesAsync();
         }
-
-        _db.Messages.Add(message);
 
         await _db.ChatMembers
             .Where(cm => cm.ChatId == dto.ChatId.Value && cm.UserId != senderId)
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.UnreadCount, m => m.UnreadCount + 1));
 
-        await _db.SaveChangesAsync();
-
         var resultDto = new MessageDTO(
+            message.Id,
             message.Content,
             message.ChatId,
             message.CreatedAt,
@@ -301,7 +315,6 @@ public class Chats : IChats
 
         return new OutputDTO<MessageDTO>(true, Data: resultDto);
     }
-
 
     public async Task<OutputDTO> DeleteMessage(Guid MessageId, Guid ChatId, Guid SenderId)
     {
@@ -318,7 +331,6 @@ public class Chats : IChats
 
         if (!isAuthor && !hasPower) return new OutputDTO(false, ErrorCodes.FORBIDDEN);
 
-
         if (message.Chat.LastMessageId == MessageId)
         {
             var prev = await _db.Messages
@@ -328,11 +340,12 @@ public class Chats : IChats
 
             message.Chat.LastMessage = prev?.Content;
             message.Chat.LastSent = prev?.CreatedAt;
-            message.Chat.LastMessageId = prev?.Id;
+            message.Chat.LastMessageId = prev?.Id; 
         }
+        
         _db.Messages.Remove(message);
-
         await _db.SaveChangesAsync();
+        
         return new OutputDTO(true);
     }
 
@@ -350,4 +363,30 @@ public class Chats : IChats
         return new OutputDTO(true);
     }
 
+
+    public async Task<OutputDTO> SaveChatPublicKey(Guid chatId, Guid userId, string publicKey)
+    {
+        var member = await _db.ChatMembers.FindAsync(chatId, userId);
+        if (member == null) return new OutputDTO(false, ErrorCodes.CHAT_MEMBER_NOT_FOUND);
+        
+        if (string.IsNullOrWhiteSpace(publicKey))
+            return new OutputDTO(false, ErrorCodes.VALIDATION_ERROR);
+
+        member.ChatPublicKey = publicKey;
+        await _db.SaveChangesAsync();
+        return new OutputDTO(true, "Success");
+    }
+
+    public async Task<OutputDTO<List<UserPublicKeyDTO>>> GetChatPublicKeys(Guid chatId, Guid requesterId)
+    {
+        var isMember = await _db.ChatMembers.AnyAsync(cm => cm.ChatId == chatId && cm.UserId == requesterId);
+        if (!isMember) return new OutputDTO<List<UserPublicKeyDTO>>(false, ErrorCodes.FORBIDDEN);
+
+        var keys = await _db.ChatMembers
+            .Where(cm => cm.ChatId == chatId && cm.UserId != requesterId && cm.ChatPublicKey != null)
+            .Select(cm => new UserPublicKeyDTO(cm.UserId, cm.ChatPublicKey!))
+            .ToListAsync();
+
+        return new OutputDTO<List<UserPublicKeyDTO>>(true, Data: keys);
+    }
 }

@@ -13,7 +13,7 @@ namespace UsersService.Controllers;
 
 [ApiController]
 [Route("api/users")]
-public class UserController : ControllerBase
+public class UserController : BaseApiController
 {
 
 
@@ -70,5 +70,17 @@ public class UserController : ControllerBase
         return result;
     }
 
+
+    [Authorize]
+    [HttpPatch("keyring")]
+    public async Task<OutputDTO> ChangeKeyring([FromBody] ChangeKeyringRequest Keyring)
+    {
+        var result = await _service.ChangeKeyring(Keyring:Keyring,Id:UserId);
+        if (result.Ok)
+        {
+            await _publish.Publish(new UserUpdated(Id:UserId,EncryptedKeyring:Keyring.Keyring));
+        }
+        return result;
+    }
 }
 

@@ -81,7 +81,7 @@ public class AuthService : IAuthService
         var user = await _db.Users.FindAsync(userId)
             ?? throw new KeyNotFoundException("User not found");
 
-        return new UserResponseDTO(user.DisplayName, user.Email, user.Username, user.CreatedAt, user.Id, null);
+        return new UserResponseDTO(user.DisplayName, user.Email, user.Username, user.CreatedAt, user.Id, null,user.EncryptedKeyring);
     }
 
     public async Task<AuthResult> RefreshTokenAsync(string refreshToken, string? ip, string userAgent)

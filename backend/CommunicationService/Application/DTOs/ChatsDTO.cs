@@ -1,12 +1,11 @@
-// CommunicationService/Application/DTOs/ChatDTO.cs
 using System.ComponentModel.DataAnnotations;
 
 namespace CommunicationService.Application.DTOs;
 
 public record ChatDTO(
-    [Required] Guid? ChatId,
+    Guid? ChatId,
 
-    [Required, MinLength(2)] string Title,
+    string Title,
 
     [Required] bool IsGroup,
 

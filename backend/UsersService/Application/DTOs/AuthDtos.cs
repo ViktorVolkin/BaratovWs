@@ -16,4 +16,4 @@ public record InputLoginDto(
 );
 
 
-public record UserResponseDTO(string DisplayName, string Email, string Username, DateTime CreatedAt, Guid Id, string? Avatar);
+public record UserResponseDTO(string DisplayName, string Email, string Username, DateTime CreatedAt, Guid Id, string? Avatar,string? EncryptedKeyring=null);

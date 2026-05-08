@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 namespace CommunicationService.Application.DTOs;
 
 public record MessageDTO(
+    Guid Id,
     string Content,
     Guid ChatId,
     DateTime CreatedAt,

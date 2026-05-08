@@ -6,4 +6,6 @@ public class UsersSimplified
     public string DisplayName { get; set; } = null!;
     public string Username { get; set; } = null!;
     public string? Avatar { get; set; }
+    public string? EncryptedKeyring { get; set; }
+    
 }

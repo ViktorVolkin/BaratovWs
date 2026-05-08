@@ -1,4 +1,3 @@
-// CommunicationService/Infrastructure/Data/AppDbContextFactory.cs
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using DotNetEnv;

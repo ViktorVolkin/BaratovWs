@@ -8,3 +8,6 @@ public record RenameRequest(
     [MinLength(3, ErrorMessage = ErrorCodes.VALIDATION_ERROR)]
     string Username
 );
+public record ChangeKeyringRequest(
+    [Required] string Keyring
+);

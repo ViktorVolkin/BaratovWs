@@ -18,5 +18,6 @@ public class ChatMember
     public DateTime JoinedAt { get; init; }
     public UserRole Role { get; set; } = UserRole.User;
     public int UnreadCount { get; set; } = 0;
+    public string? ChatPublicKey { get; set; } 
 
 }

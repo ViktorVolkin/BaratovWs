@@ -6,7 +6,7 @@ namespace CommunicationService.Application.Services.Chats;
 
 public interface IChats
 {
-    public Task<OutputDTO> CreateChat(ChatDTO NewChat, Guid CreatorId);
+    public Task<OutputDTO<Guid>> CreateChat(ChatDTO NewChat, Guid CreatorId);
     public Task<OutputDTO> LeaveChat(Guid ChatId, Guid User);
     public Task<OutputDTO<List<MessageDTO>>> GetChat(Guid ChatId, Guid UserId, DateTime? before = null);
     public Task<OutputDTO<List<UserChatDTO>>> GetChats(Guid UserId);
@@ -17,4 +17,6 @@ public interface IChats
     public Task<OutputDTO> MarkAsRead(Guid chatId, Guid userId);
     public Task<OutputDTO> DeleteMessage(Guid MessageId, Guid ChatId, Guid SenderId);
     public Task<bool> IsMember(Guid ChatId, Guid UserId);
+    public Task<OutputDTO> SaveChatPublicKey(Guid chatId, Guid userId, string publicKey);
+    public Task<OutputDTO<List<UserPublicKeyDTO>>> GetChatPublicKeys(Guid chatId, Guid requesterId);
 }

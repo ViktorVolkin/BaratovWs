@@ -1,28 +1,48 @@
 using CommunicationService.Application.DTOs;
+using CommunicationService.Application.Hubs;
 using CommunicationService.Application.Services.Chats;
 using CommunicationService.Controllers;
 using CommunicationService.Domain.Models;
 using CommunicationService.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 
 [ApiController]
 [Route("api/[controller]")]
 public class ChatsController : BaseController
 {
     private readonly IChats _chatsService;
-
-    public ChatsController(AppDbContext db, IChats chatsService) : base(db)
+    private readonly IHubContext<ChatHub> _hubContext;
+    public ChatsController(AppDbContext db, IChats chatsService, IHubContext<ChatHub>hubContext) : base(db)
     {
         _chatsService = chatsService;
+        _hubContext = hubContext;
+
     }
 
     [HttpPost]
     public async Task<IActionResult> CreateChat([FromBody] ChatDTO dto)
     {
-        var result = await _chatsService.CreateChat(dto, UserId);
-        return result.Ok ? Ok(result) : BadRequest(result);
-    }
+        var result = await _chatsService.CreateChat(dto, UserId);  
+        
+        if (!result.Ok)
+            return BadRequest(result);
 
+        if (!dto.IsGroup && dto.Users?.Count == 1)
+        {
+            var participantId = dto.Users[0].UserId;
+            
+            await _hubContext.Clients.User(UserId.ToString()).SendAsync("ChatCreated", result.Data);
+            await _hubContext.Clients.User(participantId.ToString()).SendAsync("ChatCreated", result.Data);
+            
+        }
+        else if (dto.IsGroup)
+        {
+            await _hubContext.Clients.User(UserId.ToString()).SendAsync("ChatCreated", result.Data);
+        }
+
+        return Ok(result);
+    }
     [HttpGet]
     public async Task<IActionResult> GetUserChats()
     {
@@ -74,4 +94,24 @@ public class ChatsController : BaseController
         return result.Ok ? Ok(result) : Forbid();
     }
 
+
+    [HttpPatch("{chatId}/public-key")] 
+    public async Task<IActionResult> UploadPublicKey(Guid chatId, [FromBody] ChatPublicKeyDTO dto)
+    {
+        
+        var result = await _chatsService.SaveChatPublicKey(chatId, UserId, dto.PublicKey);
+        
+        
+        return result.Ok ? Ok(result) : BadRequest(result);
+    }
+
+    [HttpGet("{chatId}/public-keys")]
+    public async Task<IActionResult> GetChatPublicKeys(Guid chatId)
+    {
+        
+        var result = await _chatsService.GetChatPublicKeys(chatId, UserId);
+        
+
+        return result.Ok ? Ok(result) : Forbid();
+    }
 }

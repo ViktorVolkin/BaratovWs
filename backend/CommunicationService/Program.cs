@@ -48,23 +48,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             OnMessageReceived = context =>
             {
-                // 👇 МАКСИМАЛЬНОЕ ЛОГИРОВАНИЕ
                 var cookieToken = context.Request.Cookies["short_lived_token"];
                 var queryToken = context.Request.Query["access_token"].FirstOrDefault();
                 var hasCookieHeader = context.Request.Headers.ContainsKey("Cookie");
 
-                Console.WriteLine($"[🔐 SignalR Auth Debug]");
-                Console.WriteLine($"  Path: {context.Request.Path}");
-                Console.WriteLine($"  Has Cookie header: {hasCookieHeader}");
-                Console.WriteLine($"  Cookie token present: {!string.IsNullOrEmpty(cookieToken)}");
-                Console.WriteLine($"  Query token present: {!string.IsNullOrEmpty(queryToken)}");
-                Console.WriteLine($"  Origin: {context.Request.Headers.Origin}");
 
                 var token = cookieToken;
                 if (string.IsNullOrEmpty(token) && !string.IsNullOrEmpty(queryToken) && context.Request.Path.StartsWithSegments("/chat-hub"))
                 {
                     token = queryToken;
-                    Console.WriteLine($"  👉 Using token from query param");
                 }
 
                 context.Token = token;
@@ -73,7 +65,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
             OnChallenge = async context =>
             {
-                Console.WriteLine($"[🔐 SignalR Auth Challenge] {context.Error}, {context.ErrorDescription}");
                 context.HandleResponse();
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 context.Response.ContentType = "application/json";
@@ -84,13 +75,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
             OnAuthenticationFailed = context =>
             {
-                Console.WriteLine($"[🔐 SignalR Auth Failed] {context.Exception.Message}");
                 return Task.CompletedTask;
             },
             OnTokenValidated = context =>
             {
                 var userId = context.Principal?.FindFirst("id")?.Value;
-                Console.WriteLine($"[🔐 SignalR Token Validated] UserId: {userId ?? "NULL"}");
                 return Task.CompletedTask;
             }
         };

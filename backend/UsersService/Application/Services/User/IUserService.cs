@@ -9,4 +9,5 @@ public interface IUserService
     Task<OutputDTO> RenameUsername(Guid userId, string username);
     Task<OutputDTO<List<UserResponseDTO>>> FindUsers(string username);
     Task<OutputDTO<string>> UploadAvatar(Guid userId, IFormFile file);
+    Task<OutputDTO> ChangeKeyring(ChangeKeyringRequest Keyring,Guid Id);
 }

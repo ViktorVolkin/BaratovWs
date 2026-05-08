@@ -34,7 +34,7 @@ public class AuthController : BaseApiController
 
         SetAuthCookies(result.AccessToken!, result.RefreshToken!, result.CookieDuration);
 
-        await _publish.Publish(new UserCreated(result.Data.Id, result.Data.Username, result.Data.DisplayName, result.Data.Avatar ?? ""));
+        await _publish.Publish(new UserCreated(result.Data.Id, result.Data.Username, result.Data.DisplayName, result.Data.Avatar ?? "",null));
 
         return Created("", new OutputDTO(true));
     }

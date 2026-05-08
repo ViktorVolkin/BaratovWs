@@ -12,7 +12,6 @@ public class UserService : IUserService
 
     private readonly AppDbContext _db;
     private readonly Cloudinary _cloud;
-
     public UserService(AppDbContext db, Cloudinary cloud)
     {
         _db = db;
@@ -107,6 +106,23 @@ public class UserService : IUserService
         user.AvatarId = upload.PublicId;
         await _db.SaveChangesAsync();
         return new OutputDTO<string>(Ok: true, "Success", url);
+    }
+
+    public async Task<OutputDTO> ChangeKeyring(ChangeKeyringRequest Keyring,Guid UserId)
+    {
+        var user = await _db.Users.FindAsync(UserId);
+        if (user is null)
+        {
+            return new OutputDTO(Ok:false,Code:ErrorCodes.USER_NOT_FOUND);
+        }
+        if (String.IsNullOrWhiteSpace(Keyring.Keyring))
+        {
+            return new OutputDTO(Ok:false,Code:ErrorCodes.VALIDATION_ERROR);
+        }
+        user.EncryptedKeyring = Keyring.Keyring;
+        await _db.SaveChangesAsync();
+
+        return new OutputDTO(Ok:true);
     }
 
 }
